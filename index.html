@@ -243,7 +243,7 @@ function openScratch(d,cb){scDone=cb;scOpen=true;scN=0;scT=0;scLast=0;scc.style.
   scx.textAlign='start';scx.textBaseline='alphabetic';
   requestAnimationFrame(()=>requestAnimationFrame(()=>{scr.classList.remove('off');scc.focus({preventScroll:true});}));}
 function hideScratch(){scOpen=false;scr.classList.add('off');setTimeout(()=>{if(!scOpen)scr.hidden=true;},700);}
-function revealScratch(){if(!scOpen)return;scOpen=false;scc.style.opacity=0;$('#sch').style.opacity=0;const cb=scDone;scDone=null;setTimeout(()=>{scr.hidden=true;scr.classList.add('off');},850);setTimeout(()=>{if(cb)cb();},1300);}
+function revealScratch(){if(!scOpen)return;scOpen=false;scc.style.opacity=0;$('#sch').style.opacity=0;const cb=scDone;scDone=null;setTimeout(()=>{scr.hidden=true;scr.classList.add('off');},850);setTimeout(()=>{if(cb)cb();},650);}
 function scratchAt(e){const tn=performance.now();if(scLast&&tn-scLast<150)scT+=tn-scLast;scLast=tn;if(scT>=2000){revealScratch();return;}const k=scc.width/innerWidth,x=e.clientX*k,y=e.clientY*k;
   scx.globalCompositeOperation='destination-out';scx.beginPath();scx.arc(x,y,30*k,0,Math.PI*2);scx.fill();scx.globalCompositeOperation='source-over';
   if(++scN%6===0){const dt=scx.getImageData(0,0,scc.width,scc.height).data;let c=0,t=0;for(let i=3;i<dt.length;i+=4*53){t++;if(dt[i]<20)c++;}if(c/t>.38)revealScratch();}}
@@ -564,7 +564,7 @@ async function openDay(d,scratch){
   const f=FL[d-1];$('#capn').textContent=f.n;$('#capv').textContent=(f.t||f.v).split('\n').slice(0,3).join('\n');
   S.vt=1;const vm=VASE.material;vm.opacity=1;vm.transparent=false;vm.needsUpdate=true;S.ph='wait';
   const vc=vaseCam();camPos.v.copy(vc.pos);camTgt.v.copy(vc.tgt);
-  if(scratch)openScratch(d,()=>{if(S.tok===tok)setPhase('intro');});else setTimeout(()=>{if(S.tok===tok)setPhase('intro');},700);
+  if(scratch)openScratch(d,()=>{if(S.tok===tok)setPhase('intro');});else setTimeout(()=>{if(S.tok===tok)setPhase('intro');},400);
 }
 async function openVase(){
   const n=avail();if(!n){toast('Il primo fiore sboccia il 1° dicembre');return;}
@@ -620,9 +620,9 @@ function tick(){requestAnimationFrame(tick);const t=now(),dt=Math.min(.05,t-last
   if(JOBS.length){const j=JOBS.shift();j();}
   const h=S.hero,p=t-S.t0;
   if(S.ph==='wait'){const vc=vaseCam(),k=Math.min(1,dt*3);camPos.v.lerp(vc.pos,k);camTgt.v.lerp(vc.tgt,k);}
-  else if(S.ph==='intro'){const e=ease(Math.min(1,p/1.8)),hc=heroCam(h);camPos.v.lerpVectors(S.cf,hc.pos,e);camTgt.v.lerpVectors(S.ct,hc.tgt,e);if(p>1.8)setPhase('rain');}
-  else if(S.ph==='rain'){h.m.uniforms.uRain.value=Math.min(1,p/1.3);if(p>1.4)setPhase('form');}
-  else if(S.ph==='form'){h.m.uniforms.uForm.value=p/5.4*1.5;if(p>5.4)setPhase('hold');}
+  else if(S.ph==='intro'){const e=ease(Math.min(1,p/1.1)),hc=heroCam(h);camPos.v.lerpVectors(S.cf,hc.pos,e);camTgt.v.lerpVectors(S.ct,hc.tgt,e);h.m.uniforms.uRain.value=Math.min(1,p/1.1);if(p>1.1)setPhase('rain');}
+  else if(S.ph==='rain'){h.m.uniforms.uRain.value=1;if(p>.4)setPhase('form');}
+  else if(S.ph==='form'){h.m.uniforms.uForm.value=p/3*1.5;if(p>3)setPhase('hold');}
   else if(S.ph==='hold'){const hc=heroCam(h);camPos.v.copy(S.holdFrom).lerp(hc.tgt,Math.min(1,p/6)*.12);if(p>5)setPhase('tovase');}
   else if(S.ph==='tovase'){const e=ease(Math.min(1,p/3.4)),vc=vaseCam();
     h.mesh.position.lerpVectors(S.fp,S.to.pos,e);h.mesh.quaternion.copy(S.fq).slerp(S.to.q,e);h.mesh.scale.setScalar(1+(S.to.s-1)*e);
