@@ -77,16 +77,12 @@ h1{font-weight:600;margin-inline:auto;font-size:clamp(34px,9.6vw,48px);line-heig
 #bye{position:absolute;z-index:3;bottom:0;background:rgba(156,175,136,.45);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);cursor:pointer;transition:opacity .9s,bottom .5s cubic-bezier(.2,.8,.2,1)}
 #bye p{color:var(--acc)}
 #bye[hidden],#splash[hidden]{display:none}
-#scr{position:fixed;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:rgba(156,175,136,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:opacity .5s}
+#scr{position:fixed;inset:0;z-index:7;transition:opacity .7s}
 #scr.off{opacity:0;pointer-events:none}
 #scr[hidden]{display:none}
-.sc-card{position:relative;width:min(78vw,340px);aspect-ratio:1/1.15;border-radius:24px;overflow:hidden;background:#f7f5ee;box-shadow:0 18px 50px rgba(40,58,42,.28)}
-.sc-under{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--ink)}
-.sc-d{margin:0;font-size:15px;color:var(--acc);font-weight:500}
-.sc-n{margin:6px 0 0;font-weight:600;font-size:34px;line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
-#scc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;transition:opacity .6s}
-.sc-h{margin:0;font-size:15px;color:var(--ink)}
-#scx{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px}
+#scc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;transition:opacity .8s}
+.sc-h{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 28px);margin:0;text-align:center;font-size:15px;font-weight:500;color:#fff;pointer-events:none;transition:opacity .4s}
+#scx{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px;background:rgba(255,255,255,.2);color:#fff}
 @media (prefers-reduced-motion:reduce){.day.today{animation:none}}
 </style>
 </head>
@@ -114,7 +110,7 @@ trascina per girare il vaso</p>
   <aside id="card" aria-live="polite"><button class="ghost x" id="cx" aria-label="Chiudi">✕</button><div id="cbody"></div></aside>
 </section>
 <div id="splash" class="off" hidden><h2 id="spt"></h2><button class="btn" id="spb">Vedi calendario</button></div>
-<div id="scr" class="off" hidden role="dialog" aria-label="Gratta per aprire il giorno"><button class="ghost" id="scx" aria-label="Chiudi">✕</button><div class="sc-card"><div class="sc-under"><p class="sc-d" id="scd"></p><p class="sc-n" id="scn"></p></div><canvas id="scc" tabindex="0" aria-label="Gratta qui, oppure premi Invio"></canvas></div><p class="sc-h">Gratta con il dito per aprire</p></div>
+<div id="scr" class="off" hidden role="dialog" aria-label="Gratta per aprire il giorno"><canvas id="scc" tabindex="0" aria-label="Gratta lo schermo, oppure premi Invio"></canvas><button class="ghost" id="scx" aria-label="Torna al calendario"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><p class="sc-h" id="sch">Gratta con il dito per aprire</p></div>
 <div id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -224,7 +220,7 @@ function renderHome(){
   else s=seen.has(av)?'Il fiore di oggi è già nel vaso. Il prossimo sboccia domani.':`Oggi è il ${av} dicembre: tocca il giorno per far sbocciare il fiore.`;
   $('#status').textContent=s;
 }
-$('#grid').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;const d=+b.dataset.d;if(d>avail()){toast(`Si apre il ${d} dicembre`);return;}const go=()=>{if(PREVIEW&&d===25&&!saw25){saw25=true;showSplash('Buon 25 Chiarè!','Vedi il fiore',()=>openDay(25));}else openDay(d);};if(seen.has(d))go();else openScratch(d,go);});
+$('#grid').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;const d=+b.dataset.d;if(d>avail()){toast(`Si apre il ${d} dicembre`);return;}const sc=!seen.has(d);if(PREVIEW&&d===25&&!saw25){saw25=true;showSplash('Buon 25 Chiarè!','Vedi il fiore',()=>openDay(25,sc));}else openDay(d,sc);});
 renderHome();
 const sp=$('#splash');let spCb=null;
 function showSplash(t,b,cb){$('#spt').textContent=t;$('#spb').textContent=b;spCb=cb||null;sp.hidden=false;sp.classList.add('off');requestAnimationFrame(()=>requestAnimationFrame(()=>sp.classList.remove('off')));}
@@ -236,23 +232,26 @@ let saw25=false;
 
 /* ---------- gratta e apri ---------- */
 const scr=$('#scr'),scc=$('#scc'),scx=scc.getContext('2d');let scDone=null,scDown=false,scN=0,scOpen=false;
-function openScratch(d,cb){scDone=cb;scOpen=true;scN=0;$('#scd').textContent=`${d} dicembre`;$('#scn').textContent=FL[d-1].n;scc.style.opacity=1;scr.hidden=false;
-  requestAnimationFrame(()=>{const r=scc.getBoundingClientRect(),k=Math.min(devicePixelRatio||1,2);scc.width=Math.round(r.width*k);scc.height=Math.round(r.height*k);
-    const W=scc.width,H=scc.height;scx.globalCompositeOperation='source-over';scx.fillStyle='#b3202e';scx.fillRect(0,0,W,H);
-    scx.font=`500 ${Math.round(13*k)}px Inter,sans-serif`;scx.fillStyle='rgba(255,255,255,.13)';let i=Math.floor(Math.random()*POOL.length);
-    for(let y=16*k;y<H;y+=19*k)for(let x=6*k;x<W;x+=11*k){scx.fillText(POOL[i++%POOL.length],x,y);}
-    scx.fillStyle='#fff';scx.textAlign='center';scx.textBaseline='middle';scx.font=`600 ${Math.round(W*.36)}px Inter,sans-serif`;scx.fillText(String(d),W/2,H/2);scx.textAlign='start';scx.textBaseline='alphabetic';
-    scr.classList.remove('off');scc.focus({preventScroll:true});});}
-function closeScratch(){scOpen=false;scr.classList.add('off');setTimeout(()=>{if(!scOpen)scr.hidden=true;},500);}
-function revealScratch(){if(!scOpen)return;scOpen=false;scc.style.opacity=0;const cb=scDone;scDone=null;setTimeout(()=>{scr.classList.add('off');setTimeout(()=>{scr.hidden=true;},500);if(cb)cb();},900);}
-function scratchAt(e){const r=scc.getBoundingClientRect(),k=scc.width/r.width,x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k;
-  scx.globalCompositeOperation='destination-out';scx.beginPath();scx.arc(x,y,24*k,0,Math.PI*2);scx.fill();scx.globalCompositeOperation='source-over';
-  if(++scN%6===0){const W=scc.width,H=scc.height,dt=scx.getImageData(0,0,W,H).data;let c=0,t=0;for(let i=3;i<dt.length;i+=4*37){t++;if(dt[i]<20)c++;}if(c/t>.45)revealScratch();}}
+function openScratch(d,cb){scDone=cb;scOpen=true;scN=0;scc.style.opacity=1;$('#sch').style.opacity=1;scr.hidden=false;
+  const k=Math.min(devicePixelRatio||1,2),W=scc.width=Math.round(innerWidth*k),H=scc.height=Math.round(innerHeight*k);
+  scx.globalCompositeOperation='source-over';scx.fillStyle='#b3202e';scx.fillRect(0,0,W,H);
+  scx.font=`500 ${Math.round(13*k)}px Inter,sans-serif`;scx.fillStyle='rgba(255,255,255,.12)';let i=Math.floor(Math.random()*POOL.length);
+  for(let y=16*k;y<H;y+=19*k)for(let x=6*k;x<W;x+=11*k)scx.fillText(POOL[i++%POOL.length],x,y);
+  scx.fillStyle='#fff';scx.textAlign='center';scx.textBaseline='middle';const fs=Math.min(W*.42,H*.3);
+  scx.font=`600 ${Math.round(fs)}px Inter,sans-serif`;scx.fillText(String(d),W/2,H*.46);
+  scx.font=`500 ${Math.round(fs*.16)}px Inter,sans-serif`;scx.fillText('dicembre',W/2,H*.46+fs*.62);
+  scx.textAlign='start';scx.textBaseline='alphabetic';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{scr.classList.remove('off');scc.focus({preventScroll:true});}));}
+function hideScratch(){scOpen=false;scr.classList.add('off');setTimeout(()=>{if(!scOpen)scr.hidden=true;},700);}
+function revealScratch(){if(!scOpen)return;scOpen=false;scc.style.opacity=0;$('#sch').style.opacity=0;const cb=scDone;scDone=null;setTimeout(()=>{scr.hidden=true;scr.classList.add('off');},850);setTimeout(()=>{if(cb)cb();},1300);}
+function scratchAt(e){const k=scc.width/innerWidth,x=e.clientX*k,y=e.clientY*k;
+  scx.globalCompositeOperation='destination-out';scx.beginPath();scx.arc(x,y,30*k,0,Math.PI*2);scx.fill();scx.globalCompositeOperation='source-over';
+  if(++scN%6===0){const dt=scx.getImageData(0,0,scc.width,scc.height).data;let c=0,t=0;for(let i=3;i<dt.length;i+=4*53){t++;if(dt[i]<20)c++;}if(c/t>.38)revealScratch();}}
 scc.addEventListener('pointerdown',e=>{scDown=true;try{scc.setPointerCapture(e.pointerId);}catch(_){}scratchAt(e);});
 scc.addEventListener('pointermove',e=>{if(scDown&&scOpen)scratchAt(e);});
 scc.addEventListener('pointerup',()=>{scDown=false;});scc.addEventListener('pointercancel',()=>{scDown=false;});
 scc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();revealScratch();}});
-$('#scx').addEventListener('click',closeScratch);
+$('#scx').addEventListener('click',()=>{hideScratch();closeScene();});
 
 /* ---------- pioggia di versi (sfondo 2D) ---------- */
 const bg=$('#bg'),bx=bg.getContext('2d');let cols=[],BW=0,BH=0,FZ=16,bgAcc=0;
@@ -547,7 +546,7 @@ function addFlower(i,lod,hero){const g=getGeo(i,lod);
   const m=new THREE.ShaderMaterial({uniforms:{uTime:{value:0},uForm:{value:3},uRain:{value:0},uH:{value:g.H},uWind:{value:WIND},uPhase:{value:i*1.7},uGrid:{value:AT.G},uCell:{value:AT.cell},uCount:{value:AT.count},uAlpha:{value:0},uHi:{value:0},uTop:{value:g.H+1.8},uSpan:{value:g.H+4.2},uAtlas:{value:ATL}},
     vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:false,blending:THREE.NormalBlending,side:THREE.DoubleSide});
   const mesh=new THREE.Mesh(g.geo,m);mesh.frustumCulled=false;BQ.add(mesh);
-  const o={i,mesh,m,g,a:0,at:((S.ph==='tovase'&&now()-S.t0>1.3)||S.ph==='vase')?1:0,max:hero?1:.85};
+  const o={i,mesh,m,g,a:0,at:((S.ph==='tovase'&&now()-S.t0>1.3)||S.ph==='vase'||S.ph==='wait')?1:0,max:hero?1:.85};
   if(!hero){const s=slot(i+1);mesh.position.copy(s.pos);mesh.quaternion.copy(s.q);mesh.scale.setScalar(s.s);}
   LIVE.push(o);return o;}
 function clearLive(){LIVE.forEach(o=>{BQ.remove(o.mesh);o.m.dispose();});LIVE.length=0;JOBS.length=0;S.sel=-1;S.hero=null;}
@@ -557,14 +556,15 @@ function windOff(y,H,ph,t){let h=Math.min(Math.max(y/H,0),1);h*=h;const sx=Math.
 const scene=$('#scene'),cap=$('#cap'),hint=$('#hint'),card=$('#card'),skip=$('#skip');
 function showScene(label){S.mode='scene';$('#home').style.display='none';scene.classList.add('on');bg.style.opacity=.3;$('#dayl').textContent=label;cap.classList.remove('on');hint.classList.remove('on');card.classList.remove('on');S.off=0;resize();}
 function prepVase(){BQ.rotation.y=0;S.vt=0;VASE.material.opacity=0;VASE.material.transparent=true;VASE.material.needsUpdate=true;}
-async function openDay(d){
+async function openDay(d,scratch){
   await fontsReady;if(!initGL())return;
   showScene(`${d} dicembre`);clearLive();prepVase();S.day=d;S.tok++;const tok=S.tok;S.ph='';
   const h=addFlower(d-1,0,true);h.mesh.position.set(0,VM,0);h.m.uniforms.uForm.value=0;h.a=h.at=1;S.hero=h;
   for(let j=0;j<d-1;j++)JOBS.push(()=>{if(S.tok===tok)addFlower(j,1,false);});
-  const hc=heroCam(h);camPos.v.copy(hc.pos);camTgt.v.copy(hc.tgt);
   const f=FL[d-1];$('#capn').textContent=f.n;$('#capv').textContent=(f.t||f.v).split('\n').slice(0,3).join('\n');
-  skip.style.visibility='visible';setPhase('rain');
+  S.vt=1;const vm=VASE.material;vm.opacity=1;vm.transparent=false;vm.needsUpdate=true;S.ph='wait';
+  const vc=vaseCam();camPos.v.copy(vc.pos);camTgt.v.copy(vc.tgt);
+  if(scratch)openScratch(d,()=>{if(S.tok===tok)setPhase('intro');});else setTimeout(()=>{if(S.tok===tok)setPhase('intro');},700);
 }
 async function openVase(){
   const n=avail();if(!n){toast('Il primo fiore sboccia il 1° dicembre');return;}
@@ -576,6 +576,7 @@ async function openVase(){
   setTimeout(()=>{if(S.tok===tok&&S.sel<0)hint.classList.add('on');},1600);
 }
 function setPhase(p){S.ph=p;S.t0=now();
+  if(p==='intro'){S.cf=camPos.v.clone();S.ct=camTgt.v.clone();LIVE.forEach(o=>{if(o!==S.hero)o.at=0;});skip.style.visibility='visible';}
   if(p==='hold'){if(S.hero)S.hero.m.uniforms.uForm.value=3;markSeen(S.day);cap.classList.add('on');skip.style.visibility='hidden';S.holdFrom=camPos.v.clone();}
   if(p==='tovase'){cap.classList.remove('on');skip.style.visibility='hidden';const h=S.hero;S.fp=h.mesh.position.clone();S.fq=h.mesh.quaternion.clone();S.to=slot(S.day);S.cf=camPos.v.clone();S.ct=camTgt.v.clone();}
   if(p==='vase'){const nd=new Date(),today=(nd.getFullYear()===2026&&nd.getMonth()===11)?nd.getDate():0;
@@ -588,7 +589,7 @@ function hideBye(){if(bye.hidden)return;bye.classList.add('off');clearTimeout(by
 bye.addEventListener('click',hideBye);
 function closeScene(){bye.classList.add('off');bye.hidden=true;S.byeText='';S.tok++;clearLive();S.mode='home';S.ph='';scene.classList.remove('on');$('#home').style.display='';bg.style.opacity=.5;card.classList.remove('on');renderHome();}
 $('#back').addEventListener('click',closeScene);
-skip.addEventListener('click',()=>{if(S.ph==='rain'||S.ph==='form'){if(S.hero)S.hero.m.uniforms.uRain.value=1;setPhase('hold');}});
+skip.addEventListener('click',()=>{if(S.ph==='intro'||S.ph==='rain'||S.ph==='form'){if(S.hero){S.hero.m.uniforms.uRain.value=1;const hc=heroCam(S.hero);camPos.v.copy(hc.pos);camTgt.v.copy(hc.tgt);}LIVE.forEach(o=>{if(o!==S.hero)o.at=0;});setPhase('hold');}});
 $('#toVase').addEventListener('click',()=>{if(S.ph==='hold')setPhase('tovase');});
 
 function select(i){S.sel=i;const f=FL[i];hint.classList.remove('on');
@@ -618,7 +619,9 @@ function tick(){requestAnimationFrame(tick);const t=now(),dt=Math.min(.05,t-last
   if(S.mode!=='scene'||!R)return;
   if(JOBS.length){const j=JOBS.shift();j();}
   const h=S.hero,p=t-S.t0;
-  if(S.ph==='rain'){h.m.uniforms.uRain.value=Math.min(1,p/1.3);if(p>1.4)setPhase('form');}
+  if(S.ph==='wait'){const vc=vaseCam(),k=Math.min(1,dt*3);camPos.v.lerp(vc.pos,k);camTgt.v.lerp(vc.tgt,k);}
+  else if(S.ph==='intro'){const e=ease(Math.min(1,p/1.8)),hc=heroCam(h);camPos.v.lerpVectors(S.cf,hc.pos,e);camTgt.v.lerpVectors(S.ct,hc.tgt,e);if(p>1.8)setPhase('rain');}
+  else if(S.ph==='rain'){h.m.uniforms.uRain.value=Math.min(1,p/1.3);if(p>1.4)setPhase('form');}
   else if(S.ph==='form'){h.m.uniforms.uForm.value=p/5.4*1.5;if(p>5.4)setPhase('hold');}
   else if(S.ph==='hold'){const hc=heroCam(h);camPos.v.copy(S.holdFrom).lerp(hc.tgt,Math.min(1,p/6)*.12);if(p>5)setPhase('tovase');}
   else if(S.ph==='tovase'){const e=ease(Math.min(1,p/3.4)),vc=vaseCam();
