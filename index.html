@@ -231,8 +231,8 @@ $('#spb').addEventListener('click',()=>{sp.classList.add('off');setTimeout(()=>s
 let saw25=false;
 
 /* ---------- gratta e apri ---------- */
-const scr=$('#scr'),scc=$('#scc'),scx=scc.getContext('2d');let scDone=null,scDown=false,scN=0,scOpen=false;
-function openScratch(d,cb){scDone=cb;scOpen=true;scN=0;scc.style.opacity=1;$('#sch').style.opacity=1;scr.hidden=false;
+const scr=$('#scr'),scc=$('#scc'),scx=scc.getContext('2d');let scDone=null,scDown=false,scN=0,scOpen=false,scT=0,scLast=0;
+function openScratch(d,cb){scDone=cb;scOpen=true;scN=0;scT=0;scLast=0;scc.style.opacity=1;$('#sch').style.opacity=1;scr.hidden=false;
   const k=Math.min(devicePixelRatio||1,2),W=scc.width=Math.round(innerWidth*k),H=scc.height=Math.round(innerHeight*k);
   scx.globalCompositeOperation='source-over';scx.fillStyle='#b3202e';scx.fillRect(0,0,W,H);
   scx.font=`500 ${Math.round(13*k)}px Inter,sans-serif`;scx.fillStyle='rgba(255,255,255,.12)';let i=Math.floor(Math.random()*POOL.length);
@@ -244,12 +244,12 @@ function openScratch(d,cb){scDone=cb;scOpen=true;scN=0;scc.style.opacity=1;$('#s
   requestAnimationFrame(()=>requestAnimationFrame(()=>{scr.classList.remove('off');scc.focus({preventScroll:true});}));}
 function hideScratch(){scOpen=false;scr.classList.add('off');setTimeout(()=>{if(!scOpen)scr.hidden=true;},700);}
 function revealScratch(){if(!scOpen)return;scOpen=false;scc.style.opacity=0;$('#sch').style.opacity=0;const cb=scDone;scDone=null;setTimeout(()=>{scr.hidden=true;scr.classList.add('off');},850);setTimeout(()=>{if(cb)cb();},1300);}
-function scratchAt(e){const k=scc.width/innerWidth,x=e.clientX*k,y=e.clientY*k;
+function scratchAt(e){const tn=performance.now();if(scLast&&tn-scLast<150)scT+=tn-scLast;scLast=tn;if(scT>=2000){revealScratch();return;}const k=scc.width/innerWidth,x=e.clientX*k,y=e.clientY*k;
   scx.globalCompositeOperation='destination-out';scx.beginPath();scx.arc(x,y,30*k,0,Math.PI*2);scx.fill();scx.globalCompositeOperation='source-over';
   if(++scN%6===0){const dt=scx.getImageData(0,0,scc.width,scc.height).data;let c=0,t=0;for(let i=3;i<dt.length;i+=4*53){t++;if(dt[i]<20)c++;}if(c/t>.38)revealScratch();}}
 scc.addEventListener('pointerdown',e=>{scDown=true;try{scc.setPointerCapture(e.pointerId);}catch(_){}scratchAt(e);});
 scc.addEventListener('pointermove',e=>{if(scDown&&scOpen)scratchAt(e);});
-scc.addEventListener('pointerup',()=>{scDown=false;});scc.addEventListener('pointercancel',()=>{scDown=false;});
+scc.addEventListener('pointerup',()=>{scDown=false;scLast=0;});scc.addEventListener('pointercancel',()=>{scDown=false;scLast=0;});
 scc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();revealScratch();}});
 $('#scx').addEventListener('click',()=>{hideScratch();closeScene();});
 
